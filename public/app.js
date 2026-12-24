@@ -301,4 +301,4 @@
     if (state.token && state.data) load();
   }, 10000);
 })();
-توضیح دادن
+
