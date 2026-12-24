@@ -1,0 +1,13 @@
+{
+  "name": "hamrah-parent-panel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Parent dashboard and API for the Hamrah child-phone app",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

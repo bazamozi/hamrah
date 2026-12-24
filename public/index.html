@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>پنل والدین - همراه</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <section id="login" class="login hidden">
+    <div class="card login-card">
+      <h1>پنل والدین «همراه»</h1>
+      <p>رمز پنل را وارد کنید.</p>
+      <form id="loginForm">
+        <input id="password" type="password" placeholder="رمز" autocomplete="current-password" required />
+        <button type="submit">ورود</button>
+      </form>
+      <p id="loginError" class="error"></p>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <header>
+      <h1>همراه</h1>
+      <div class="status" id="status">در حال بارگذاری…</div>
+      <button id="refresh" type="button" class="ghost">به‌روزرسانی</button>
+      <button id="logout" type="button" class="ghost">خروج</button>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="messages" class="active">پیام‌ها</button>
+      <button data-tab="calls">تماس‌ها</button>
+      <button data-tab="apps">برنامه‌ها</button>
+      <button data-tab="usage">استفاده روزانه</button>
+      <button data-tab="setup">راه‌اندازی</button>
+    </nav>
+
+    <main>
+      <div id="tab-messages" class="tab active">
+        <div class="toolbar"><input id="msgSearch" placeholder="جستجو در پیام‌ها…" /></div>
+        <div id="messages" class="list"></div>
+      </div>
+      <div id="tab-calls" class="tab">
+        <div id="calls" class="list"></div>
+      </div>
+      <div id="tab-apps" class="tab">
+        <div class="toolbar"><input id="appSearch" placeholder="جستجو در برنامه‌ها…" /></div>
+        <div id="apps" class="list"></div>
+      </div>
+      <div id="tab-usage" class="tab">
+        <div class="toolbar"><input id="usageDate" type="date" /></div>
+        <div id="usage" class="list"></div>
+      </div>
+      <div id="tab-setup" class="tab">
+        <div class="card">
+          <h2>اتصال گوشی</h2>
+          <p>در برنامه «همراه» روی گوشی فرزند این دو مقدار را وارد کنید:</p>
+          <div class="kv"><span>نشانی سرور</span><code id="serverUrl"></code></div>
+          <div class="kv"><span>کد دستگاه</span><code id="deviceToken"></code></div>
+          <div id="devices"></div>
+        </div>
+      </div>
+    </main>
+  </section>
+  <script src="app.js"></script>
+</body>
+</html>
