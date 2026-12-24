@@ -15,10 +15,10 @@
 
   function faDuration(ms) {
     var min = Math.round(ms / 60000);
-    if (min < 1) return 'Ú©Ù…ØªØ± Ø§Ø² Û± Ø¯Ù‚ÛŒÙ‚Ù‡';
+    if (min < 1) return 'کمتر از ۱ دقیقه';
     var h = Math.floor(min / 60);
     var m = min % 60;
-    return (h ? h + ' Ø³Ø§Ø¹Øª Ùˆ ' : '') + m + ' Ø¯Ù‚ÛŒÙ‚Ù‡';
+    return (h ? h + ' ساعت و ' : '') + m + ' دقیقه';
   }
 
   function esc(s) {
@@ -64,7 +64,7 @@
         localStorage.removeItem('hamrah_token');
         showLogin();
       } else {
-        $('status').textContent = 'Ø®Ø·Ø§ Ø¯Ø± Ø§ØªØµØ§Ù„ Ø¨Ù‡ Ø³Ø±ÙˆØ±';
+        $('status').textContent = 'خطا در اتصال به سرور';
       }
     }
   }
@@ -75,11 +75,11 @@
     var lastSeen = devices.reduce(function (m, x) { return Math.max(m, x.lastSeen || 0); }, 0);
     var st = $('status');
     if (!lastSeen) {
-      st.textContent = 'Ù‡Ù†ÙˆØ² Ú¯ÙˆØ´ÛŒâ€ŒØ§ÛŒ Ù…ØªØµÙ„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª';
+      st.textContent = 'هنوز گوشی‌ای متصل نشده است';
       st.className = 'status';
     } else {
       var online = Date.now() - lastSeen < 20 * 60 * 1000;
-      st.textContent = 'Ø¢Ø®Ø±ÛŒÙ† Ø§Ø±ØªØ¨Ø§Ø· Ú¯ÙˆØ´ÛŒ: ' + faDate(lastSeen) + (online ? ' (Ù…ØªØµÙ„)' : ' (Ù‚Ø·Ø¹)');
+      st.textContent = 'آخرین ارتباط گوشی: ' + faDate(lastSeen) + (online ? ' (متصل)' : ' (قطع)');
       st.className = 'status ' + (online ? 'online' : 'offline');
     }
     renderMessages();
@@ -90,7 +90,7 @@
   }
 
   function msgKey(m) {
-    return (m.app || '') + '|' + (m.title || 'Ù†Ø§Ù…Ø´Ø®Øµ');
+    return (m.app || '') + '|' + (m.title || 'نامشخص');
   }
 
   function renderMessages() {
@@ -109,7 +109,7 @@
     all.forEach(function (m) {
       var k = msgKey(m);
       if (!groups[k]) {
-        groups[k] = { key: k, app: m.app || '', title: m.title || 'Ù†Ø§Ù…Ø´Ø®Øµ', items: [] };
+        groups[k] = { key: k, app: m.app || '', title: m.title || 'نامشخص', items: [] };
         order.push(k);
       }
       groups[k].items.push(m);
@@ -125,18 +125,18 @@
     convs.sort(function (a, b) { return (b.items[0].time || 0) - (a.items[0].time || 0); });
     state.convs = convs;
     if (!convs.length) {
-      box.innerHTML = '<div class="empty">' + (q ? 'Ù¾ÛŒØ§Ù…ÛŒ Ø¨Ø§ Ø§ÛŒÙ† Ø¬Ø³ØªØ¬Ùˆ Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯.' : 'Ù¾ÛŒØ§Ù…ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.') + '</div>';
+      box.innerHTML = '<div class="empty">' + (q ? 'پیامی با این جستجو پیدا نشد.' : 'پیامی ثبت نشده است.') + '</div>';
       return;
     }
-    box.innerHTML = '<div class="meta" style="color:#6b7280">' + convs.length + ' Ú¯ÙØªÚ¯Ùˆ â€” Ø±ÙˆÛŒ Ù‡Ø± Ú¯ÙØªÚ¯Ùˆ Ø¨Ø²Ù†ÛŒØ¯ ØªØ§ Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§ÛŒØ´ Ø±Ø§ Ø¨Ø¨ÛŒÙ†ÛŒØ¯.</div>' +
+    box.innerHTML = '<div class="meta" style="color:#6b7280">' + convs.length + ' گفتگو — روی هر گفتگو بزنید تا پیام‌هایش را ببینید.</div>' +
       convs.map(function (c, i) {
         var last = c.items[0];
         var text = String(last.text || '').replace(/\s+/g, ' ');
-        if (text.length > 90) text = text.slice(0, 90) + 'â€¦';
+        if (text.length > 90) text = text.slice(0, 90) + '…';
         return '<div class="item" data-conv="' + i + '" style="cursor:pointer">' +
           '<div class="top"><div><span class="who">' + esc(c.title) + '</span> ' +
           '<span class="app">' + esc(c.app) + '</span> ' +
-          '<span class="chip">' + c.items.length + ' Ù¾ÛŒØ§Ù…</span></div>' +
+          '<span class="chip">' + c.items.length + ' پیام</span></div>' +
           '<div class="time">' + faDate(last.time) + '</div></div>' +
           '<div class="body" style="color:#4b5563">' + esc(text) + '</div></div>';
       }).join('');
@@ -147,32 +147,32 @@
     var items = all.filter(function (m) { return msgKey(m) === key; })
       .sort(function (a, b) { return (a.time || 0) - (b.time || 0); });
     box.innerHTML = '<div class="item" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">' +
-      '<button type="button" id="threadBack" class="ghost">Ø¨Ø§Ø²Ú¯Ø´Øª Ø¨Ù‡ Ú¯ÙØªÚ¯ÙˆÙ‡Ø§</button>' +
+      '<button type="button" id="threadBack" class="ghost">بازگشت به گفتگوها</button>' +
       '<div><span class="who">' + esc(state.thread.title) + '</span> ' +
       '<span class="app">' + esc(state.thread.app) + '</span></div>' +
-      '<div class="meta" style="margin:0">' + items.length + ' Ù¾ÛŒØ§Ù…</div></div>' +
+      '<div class="meta" style="margin:0">' + items.length + ' پیام</div></div>' +
       (items.length ? items.map(function (m) {
         return '<div class="item">' +
           '<div class="top"><div class="time">' + faDate(m.time) + '</div></div>' +
           '<div class="body">' + esc(m.text) + '</div></div>';
-      }).join('') : '<div class="empty">Ù¾ÛŒØ§Ù…ÛŒ Ù†ÛŒØ³Øª.</div>');
+      }).join('') : '<div class="empty">پیامی نیست.</div>');
   }
 
   function renderCalls() {
     var list = state.data.calls || [];
     var box = $('calls');
     if (!list.length) {
-      box.innerHTML = '<div class="empty">ØªÙ…Ø§Ø³ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</div>';
+      box.innerHTML = '<div class="empty">تماسی ثبت نشده است.</div>';
       return;
     }
-    var labels = { 1: ['ÙˆØ±ÙˆØ¯ÛŒ', 'in'], 2: ['Ø®Ø±ÙˆØ¬ÛŒ', 'out'], 3: ['Ø¨ÛŒâ€ŒÙ¾Ø§Ø³Ø®', 'missed'] };
+    var labels = { 1: ['ورودی', 'in'], 2: ['خروجی', 'out'], 3: ['بی‌پاسخ', 'missed'] };
     box.innerHTML = list.map(function (c) {
-      var l = labels[c.type] || ['Ø³Ø§ÛŒØ±', ''];
+      var l = labels[c.type] || ['سایر', ''];
       return '<div class="item">' +
-        '<div class="top"><div><span class="who">' + esc(c.name || c.number || 'Ø´Ù…Ø§Ø±Ù‡ Ù†Ø§Ø´Ù†Ø§Ø³') + '</span> ' +
+        '<div class="top"><div><span class="who">' + esc(c.name || c.number || 'شماره ناشناس') + '</span> ' +
         '<span class="chip ' + l[1] + '">' + l[0] + '</span></div>' +
         '<div class="time">' + faDate(c.time) + '</div></div>' +
-        '<div class="meta">' + esc(c.number) + (c.duration ? ' â€” Ù…Ø¯Øª: ' + Math.round(c.duration) + ' Ø«Ø§Ù†ÛŒÙ‡' : '') + '</div>' +
+        '<div class="meta">' + esc(c.number) + (c.duration ? ' — مدت: ' + Math.round(c.duration) + ' ثانیه' : '') + '</div>' +
         '</div>';
     }).join('');
   }
@@ -184,10 +184,10 @@
     });
     var box = $('apps');
     if (!list.length) {
-      box.innerHTML = '<div class="empty">Ù„ÛŒØ³Øª Ø¨Ø±Ù†Ø§Ù…Ù‡â€ŒÙ‡Ø§ Ø®Ø§Ù„ÛŒ Ø§Ø³Øª.</div>';
+      box.innerHTML = '<div class="empty">لیست برنامه‌ها خالی است.</div>';
       return;
     }
-    box.innerHTML = '<div class="meta" style="color:#6b7280;margin-bottom:8px">' + list.length + ' Ø¨Ø±Ù†Ø§Ù…Ù‡</div>' +
+    box.innerHTML = '<div class="meta" style="color:#6b7280;margin-bottom:8px">' + list.length + ' برنامه</div>' +
       list.map(function (a) {
         return '<div class="item"><div class="top"><span class="who">' + esc(a.app) + '</span>' +
           '<span class="app">' + esc(a.pkg) + '</span></div></div>';
@@ -216,11 +216,11 @@
       .sort(function (a, b) { return b.ms - a.ms; });
     var box = $('usage');
     if (!rows.length) {
-      box.innerHTML = '<div class="empty">Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ø±ÙˆØ² Ø§Ø³ØªÙØ§Ø¯Ù‡â€ŒØ§ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</div>';
+      box.innerHTML = '<div class="empty">برای این روز استفاده‌ای ثبت نشده است.</div>';
       return;
     }
     var total = rows.reduce(function (s, r) { return s + r.ms; }, 0);
-    box.innerHTML = '<div class="meta" style="color:#6b7280;margin-bottom:8px">Ù…Ø¬Ù…ÙˆØ¹: ' + faDuration(total) + '</div>' +
+    box.innerHTML = '<div class="meta" style="color:#6b7280;margin-bottom:8px">مجموع: ' + faDuration(total) + '</div>' +
       rows.map(function (r) {
         var p = splitApp(r.app);
         return '<div class="item"><div class="top" style="align-items:center;margin-bottom:0">' +
@@ -238,7 +238,7 @@
       ? devices.map(function (x) {
           return '<div class="kv"><span>' + esc(x.name) + '</span><span>' + faDate(x.lastSeen) + '</span></div>';
         }).join('')
-      : '<div class="kv"><span>Ù‡ÛŒÚ† Ú¯ÙˆØ´ÛŒâ€ŒØ§ÛŒ Ù‡Ù†ÙˆØ² ÙˆØµÙ„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.</span></div>';
+      : '<div class="kv"><span>هیچ گوشی‌ای هنوز وصل نشده است.</span></div>';
   }
 
   // Events
@@ -253,7 +253,7 @@
       $('password').value = '';
       showApp();
     } catch (err) {
-      $('loginError').textContent = 'Ø±Ù…Ø² Ø§Ø´ØªØ¨Ø§Ù‡ Ø§Ø³Øª.';
+      $('loginError').textContent = 'رمز اشتباه است.';
     }
   });
 
@@ -301,4 +301,3 @@
     if (state.token && state.data) load();
   }, 10000);
 })();
-
