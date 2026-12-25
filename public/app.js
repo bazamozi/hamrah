@@ -108,9 +108,36 @@
     return false;
   }
 
+  // The phone sends its diagnostics as a hidden message with this package name.
+  var DIAG_PKG = 'hamrah_diag';
+
+  function latestDiag() {
+    var msgs = (state.data && state.data.messages) || [];
+    for (var i = 0; i < msgs.length; i++) {
+      if (msgs[i].pkg === DIAG_PKG) {
+        try {
+          return { d: JSON.parse(msgs[i].text || '{}'), time: msgs[i].time };
+        } catch (e) {
+          return null;
+        }
+      }
+    }
+    return null;
+  }
+
+  function diagLines(d) {
+    var listener = d.listener ? d.listener : 'نامشخص';
+    return '<div class="kv"><span>خواندن اعلان‌ها</span><span>' + esc(listener) + '</span></div>' +
+      '<div class="kv"><span>اعلان‌های دیده‌شده</span><span>' + (d.notifCount || 0) + '</span></div>' +
+      '<div class="kv"><span>اعلان از برنامه‌های پیام‌رسان</span><span>' + (d.msgCount || 0) + '</span></div>' +
+      '<div class="kv"><span>پیام‌های فرستاده‌شده</span><span>' + (d.sentCount || 0) + '</span></div>' +
+      '<div class="kv"><span>آخرین اعلان دیده‌شده</span><span style="word-break:break-word;text-align:left">' + esc(d.lastNotif || '—') + '</span></div>' +
+      '<div class="kv"><span>آخرین اعلان پیام‌رسان</span><span style="word-break:break-word;text-align:left">' + esc(d.lastMsgNotif || '—') + '</span></div>';
+  }
+
   function renderMessages() {
     var box = $('messages');
-    var all = state.data.messages || [];
+    var all = (state.data.messages || []).filter(function (m) { return m.pkg !== DIAG_PKG; });
     var toolbar = $('msgSearch').parentNode;
     var filterBar = $('msgFilter');
     if (filterBar) {
@@ -153,8 +180,13 @@
       if (q) {
         box.innerHTML = '<div class="empty">پیامی با این جستجو پیدا نشد.</div>';
       } else if (state.appFilter) {
+        var ld = latestDiag();
+        var diag = ld
+          ? '<div style="margin-top:12px;font-size:12px;color:#6b7280;line-height:2;text-align:right">' +
+            'وضعیت گوشی (آخرین گزارش ' + faDate(ld.time) + '):<br>' + diagLines(ld.d) + '</div>'
+          : '<div style="margin-top:12px;font-size:12px;color:#6b7280">اطلاعات گوشی هنوز نرسیده است. اگر برنامه «همراه» روی گوشی نسخه ۱.۵ نیست، آن را به‌روزرسانی کنید.</div>';
         box.innerHTML = '<div class="empty">برای «' + esc(state.appFilter.name) + '» پیامی ثبت نشده است.<br>' +
-          'اگر باید پیام داشته باشد، در برنامه «همراه» روی گوشی فرزند، دسترسی «خواندن اعلان‌ها» و روشن بودن اعلان‌های آن برنامه را بررسی کنید.</div>';
+          'اگر باید پیام داشته باشد، در برنامه «همراه» روی گوشی فرزند، دسترسی «خواندن اعلان‌ها» و روشن بودن اعلان‌های آن برنامه را بررسی کنید.' + diag + '</div>';
       } else {
         box.innerHTML = '<div class="empty">پیامی ثبت نشده است.</div>';
       }
@@ -282,6 +314,12 @@
           return '<div class="kv"><span>' + esc(x.name) + '</span><span>' + faDate(x.lastSeen) + '</span></div>';
         }).join('')
       : '<div class="kv"><span>هیچ گوشی‌ای هنوز وصل نشده است.</span></div>';
+    var ld = latestDiag();
+    $('diagBox').innerHTML = ld
+      ? '<h2 style="margin-top:20px">تشخیص گوشی</h2>' + diagLines(ld.d) +
+        '<div class="meta" style="color:#6b7280">آخرین گزارش: ' + faDate(ld.time) + '</div>'
+      : '<h2 style="margin-top:20px">تشخیص گوشی</h2>' +
+        '<div class="meta" style="color:#6b7280">اطلاعات تشخیصی هنوز نرسیده است.</div>';
   }
 
   function setTab(name) {
@@ -308,6 +346,11 @@
     '<span id="msgFilterLabel" style="font-weight:600"></span>' +
     '<button type="button" id="msgFilterClear" class="ghost">نمایش همه پیام‌ها</button></div>';
   $('msgSearch').parentNode.parentNode.insertBefore(filterBar, $('msgSearch').parentNode);
+
+  // Diagnostics box at the bottom of the setup card.
+  var diagBox = document.createElement('div');
+  diagBox.id = 'diagBox';
+  $('devices').parentNode.appendChild(diagBox);
 
   // Events
   $('loginForm').addEventListener('submit', async function (e) {
