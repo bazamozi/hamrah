@@ -1,5 +1,5 @@
 (function () {
-  var state = { token: localStorage.getItem('hamrah_token') || '', data: null, tab: 'messages', thread: null, convs: [] };
+  var state = { token: localStorage.getItem('hamrah_token') || '', data: null, tab: 'messages', thread: null, convs: [], appFilter: null };
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -93,10 +93,35 @@
     return (m.app || '') + '|' + (m.title || 'نامشخص');
   }
 
+  // SMS messages are stored with pkg "sms"; an SMS app in the usage list has its own package name.
+  var SMS_PKGS = [
+    'com.google.android.apps.messaging',
+    'com.android.mms',
+    'com.android.messaging',
+    'com.samsung.android.messaging'
+  ];
+
+  function msgMatchesApp(m, pkg) {
+    var mp = String(m.pkg || '');
+    if (mp === pkg) return true;
+    if (mp === 'sms' && SMS_PKGS.indexOf(pkg) >= 0) return true;
+    return false;
+  }
+
   function renderMessages() {
     var box = $('messages');
     var all = state.data.messages || [];
     var toolbar = $('msgSearch').parentNode;
+    var filterBar = $('msgFilter');
+    if (filterBar) {
+      filterBar.style.display = state.appFilter ? '' : 'none';
+      if (state.appFilter) {
+        $('msgFilterLabel').textContent = 'پیام‌های «' + state.appFilter.name + '»';
+      }
+    }
+    if (state.appFilter) {
+      all = all.filter(function (m) { return msgMatchesApp(m, state.appFilter.pkg); });
+    }
     if (state.thread) {
       if (toolbar) toolbar.style.display = 'none';
       renderThread(box, all);
@@ -125,7 +150,14 @@
     convs.sort(function (a, b) { return (b.items[0].time || 0) - (a.items[0].time || 0); });
     state.convs = convs;
     if (!convs.length) {
-      box.innerHTML = '<div class="empty">' + (q ? 'پیامی با این جستجو پیدا نشد.' : 'پیامی ثبت نشده است.') + '</div>';
+      if (q) {
+        box.innerHTML = '<div class="empty">پیامی با این جستجو پیدا نشد.</div>';
+      } else if (state.appFilter) {
+        box.innerHTML = '<div class="empty">برای «' + esc(state.appFilter.name) + '» پیامی ثبت نشده است.<br>' +
+          'اگر باید پیام داشته باشد، در برنامه «همراه» روی گوشی فرزند، دسترسی «خواندن اعلان‌ها» و روشن بودن اعلان‌های آن برنامه را بررسی کنید.</div>';
+      } else {
+        box.innerHTML = '<div class="empty">پیامی ثبت نشده است.</div>';
+      }
       return;
     }
     box.innerHTML = '<div class="meta" style="color:#6b7280">' + convs.length + ' گفتگو — روی هر گفتگو بزنید تا پیام‌هایش را ببینید.</div>' +
@@ -220,13 +252,24 @@
       return;
     }
     var total = rows.reduce(function (s, r) { return s + r.ms; }, 0);
-    box.innerHTML = '<div class="meta" style="color:#6b7280;margin-bottom:8px">مجموع: ' + faDuration(total) + '</div>' +
+    var counts = {};
+    (state.data.messages || []).forEach(function (m) {
+      var k = String(m.pkg || '');
+      counts[k] = (counts[k] || 0) + 1;
+    });
+    function countFor(pkg) {
+      if (counts[pkg]) return counts[pkg];
+      if (SMS_PKGS.indexOf(pkg) >= 0) return counts['sms'] || 0;
+      return 0;
+    }
+    box.innerHTML = '<div class="meta" style="color:#6b7280;margin-bottom:8px">مجموع: ' + faDuration(total) + ' — روی هر برنامه بزنید تا پیام‌هایش را ببینید.</div>' +
       rows.map(function (r) {
         var p = splitApp(r.app);
-        return '<div class="item"><div class="top" style="align-items:center;margin-bottom:0">' +
+        var count = countFor(r.pkg);
+        return '<div class="item" data-usage-pkg="' + esc(r.pkg) + '" data-usage-name="' + esc(p.name) + '" style="cursor:pointer"><div class="top" style="align-items:center;margin-bottom:0">' +
           '<div style="display:flex;align-items:center;min-width:0">' + appIconHtml(p) +
           '<span class="who">' + esc(p.name) + '</span></div>' +
-          '<span class="time">' + faDuration(r.ms) + '</span></div></div>';
+          '<span class="time">' + (count ? count + ' پیام — ' : '') + faDuration(r.ms) + '</span></div></div>';
       }).join('');
   }
 
@@ -240,6 +283,31 @@
         }).join('')
       : '<div class="kv"><span>هیچ گوشی‌ای هنوز وصل نشده است.</span></div>';
   }
+
+  function setTab(name) {
+    state.tab = name;
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
+    document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.id === 'tab-' + name); });
+  }
+
+  function openAppMessages(pkg, name) {
+    state.appFilter = { pkg: pkg, name: name || pkg };
+    state.thread = null;
+    $('msgSearch').value = '';
+    setTab('messages');
+    renderMessages();
+    window.scrollTo(0, 0);
+  }
+
+  // Filter bar at the top of the messages tab, shown only when an app is selected.
+  var filterBar = document.createElement('div');
+  filterBar.id = 'msgFilter';
+  filterBar.className = 'toolbar';
+  filterBar.style.display = 'none';
+  filterBar.innerHTML = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%">' +
+    '<span id="msgFilterLabel" style="font-weight:600"></span>' +
+    '<button type="button" id="msgFilterClear" class="ghost">نمایش همه پیام‌ها</button></div>';
+  $('msgSearch').parentNode.parentNode.insertBefore(filterBar, $('msgSearch').parentNode);
 
   // Events
   $('loginForm').addEventListener('submit', async function (e) {
@@ -260,12 +328,19 @@
   $('logout').addEventListener('click', function () {
     state.token = '';
     state.data = null;
+    state.appFilter = null;
     localStorage.removeItem('hamrah_token');
     showLogin();
   });
 
   $('refresh').addEventListener('click', load);
   $('msgSearch').addEventListener('input', renderMessages);
+  filterBar.addEventListener('click', function (e) {
+    if (!e.target.closest('#msgFilterClear')) return;
+    state.appFilter = null;
+    state.thread = null;
+    renderMessages();
+  });
   $('messages').addEventListener('click', function (e) {
     if (e.target.closest('#threadBack')) {
       state.thread = null;
@@ -282,13 +357,16 @@
   });
   $('appSearch').addEventListener('input', renderApps);
   $('usageDate').addEventListener('change', renderUsage);
+  $('usage').addEventListener('click', function (e) {
+    var row = e.target.closest('[data-usage-pkg]');
+    if (!row) return;
+    openAppMessages(row.getAttribute('data-usage-pkg'), row.getAttribute('data-usage-name'));
+  });
 
   $('tabs').addEventListener('click', function (e) {
     var btn = e.target.closest('button[data-tab]');
     if (!btn) return;
-    state.tab = btn.dataset.tab;
-    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b === btn); });
-    document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.id === 'tab-' + state.tab); });
+    setTab(btn.dataset.tab);
   });
 
   // Start
